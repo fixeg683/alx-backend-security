@@ -1,0 +1,12 @@
+django>=4.2
+djangorestframework
+celery
+redis
+django-ratelimit
+django-ip-geolocation
+drf-yasg
+gunicorn
+psycopg2-binary
+whitenoise
+dj-database-url
+requests

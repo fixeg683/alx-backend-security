@@ -1,0 +1,54 @@
+databases:
+  - name: alx_postgres_db
+    databaseName: alx_security
+    user: alx_user
+    plan: free # Change to standard/starter for real production use
+
+services:
+  # 1. The Django Web Server
+  - type: web
+    name: alx-backend-security
+    env: python
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn alx_backend_security.wsgi:application"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.0
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: alx_postgres_db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: alx-redis
+          property: connectionString
+      - key: WEB_CONCURRENCY
+        value: "2" # Gunicorn workers
+
+  # 2. The Celery Worker (Background Tasks)
+  - type: worker
+    name: alx-celery-worker
+    env: python
+    buildCommand: "./build.sh"
+    startCommand: "celery -A alx_backend_security worker --loglevel=info"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: alx_postgres_db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: alx-redis
+          property: connectionString
+
+  # 3. Redis (For Celery & Caching)
+  - type: redis
+    name: alx-redis
+    ipAllowList: [] # Only allow internal connections
+    plan: free # Change for high-volume production
